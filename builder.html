@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Form Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .fieldWrap {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 10px;
+            padding: 8px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        .fieldWrap:hover {
+            background: #f1f5f9;
+        }
+
+        label {
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        input,
+        textarea,
+        select {
+            width: 100%;
+            padding: 8px;
+            font-size: 13px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus,
+        textarea:focus,
+        select:focus {
+            border-color: #2563eb;
+        }
+
+        input[type="checkbox"],
+        input[type="radio"] {
+            width: 16px;
+            height: 16px;
+            vertical-align: middle;
+            margin-right: 8px;
+            cursor: pointer;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            padding: 6px 10px;
+            font-size: 12px;
+            transition: background 0.2s;
+        }
+
+        button.btn.primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        button.btn.primary:hover {
+            background: #1d4ed8;
+        }
+
+        button.btn {
+            background: #e5e7eb;
+            color: #111;
+        }
+
+        button.btn:hover {
+            background: #d1d5db;
+        }
+
+        button.small {
+            font-size: 10px;
+            padding: 4px 8px;
+        }
+
+        .errorText {
+            color: #dc2626;
+            font-size: 11px;
+            margin-top: 2px;
+        }
+
+        #optionsContainer div {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        #optionsContainer input {
+            flex: 1;
+            padding: 6px;
+            font-size: 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        #optionsContainer button {
+            padding: 4px 6px;
+            font-size: 11px;
+            background: #ef4444;
+            color: white;
+        }
+
+        #optionsContainer button:hover {
+            background: #dc2626;
+        }
+
+        .saveBtn {
+            background: #2563eb;
+            color: white;
+            font-size: 13px;
+            padding: 8px 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            align-self: flex-start;
+        }
+
+        .saveBtn:hover {
+            background: #1d4ed8;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen font-sans text-gray-800">
+
+    <div class="flex gap-5 p-6">
+
+        <!-- Sidebar -->
+        <div class="sidebar w-36 flex flex-col gap-2 shrink-0">
+            <p class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Fields</p>
+            <div class="dragItem bg-blue-700 hover:bg-blue-800 text-white text-center text-xs font-medium py-2.5 rounded-lg cursor-grab select-none transition-colors"
+                draggable="true" data-type="text">Text</div>
+            <div class="dragItem bg-blue-700 hover:bg-blue-800 text-white text-center text-xs font-medium py-2.5 rounded-lg cursor-grab select-none transition-colors"
+                draggable="true" data-type="email">Email</div>
+            <div class="dragItem bg-blue-700 hover:bg-blue-800 text-white text-center text-xs font-medium py-2.5 rounded-lg cursor-grab select-none transition-colors"
+                draggable="true" data-type="number">Number</div>
+            <div class="dragItem bg-blue-700 hover:bg-blue-800 text-white text-center text-xs font-medium py-2.5 rounded-lg cursor-grab select-none transition-colors"
+                draggable="true" data-type="textArea">Text Area</div>
+            <div class="dragItem bg-blue-700 hover:bg-blue-800 text-white text-center text-xs font-medium py-2.5 rounded-lg cursor-grab select-none transition-colors"
+                draggable="true" data-type="select">Select</div>
+            <div class="dragItem bg-blue-700 hover:bg-blue-800 text-white text-center text-xs font-medium py-2.5 rounded-lg cursor-grab select-none transition-colors"
+                draggable="true" data-type="radio">Radio</div>
+            <div class="dragItem bg-blue-700 hover:bg-blue-800 text-white text-center text-xs font-medium py-2.5 rounded-lg cursor-grab select-none transition-colors"
+                draggable="true" data-type="checkBox">Checkbox</div>
+            <div class="dragItem bg-blue-700 hover:bg-blue-800 text-white text-center text-xs font-medium py-2.5 rounded-lg cursor-grab select-none transition-colors"
+                draggable="true" data-type="file">Upload</div>
+        </div>
+
+        <!-- Drop Zone -->
+        <div class="dropZone w-80 min-h-96 bg-white border-2 border-dashed border-gray-200 rounded-xl p-4 shrink-0"
+            id="dropId"></div>
+
+        <!-- Right Controls -->
+        <div class="flex flex-col gap-4">
+
+            <!-- Save -->
+            <button onclick="saveForm()" class="saveBtn">Save Form</button>
+
+            <input id="formName" type="text" placeholder="Enter form name"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md outline-none focus:ring-2 focus:ring-blue-200">
+
+            <p id="formNameError" class="text-red-500 text-xs mt-1 hidden">
+                Form name is required
+            </p>
+            <!-- Global Styles -->
+            <div class="bg-white border border-gray-200 rounded-xl p-4">
+                <p class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">Global Styles</p>
+                <div class="flex flex-col gap-3">
+                    <div class="flex items-center justify-between gap-4">
+                        <label class="text-sm text-gray-600 m-0">Border Color</label>
+                        <input type="color" id="globalBorderColor"
+                            class="w-9 h-8 rounded border border-gray-200 cursor-pointer p-0.5">
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                        <label class="text-sm text-gray-600 m-0">Field Background</label>
+                        <input type="color" id="globalBgColor"
+                            class="w-9 h-8 rounded border border-gray-200 cursor-pointer p-0.5">
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div id="modal" class="modal"
+        style="display:none; position:fixed; top:50%; left:50%; width:290px; transform:translate(-50%,-50%); background:#fff; border-radius:12px; border:1px solid #e5e7eb; padding:20px; box-shadow:0 8px 24px rgba(0,0,0,0.12); z-index:1000;">
+        <h3 class="text-sm font-semibold text-gray-800 mb-4">Edit Field</h3>
+
+        <div class="flex flex-col gap-3">
+            <div>
+                <label class="text-xs text-gray-500 mb-1 block">Label</label>
+                <input id="modalLabel">
+            </div>
+            <div>
+                <label class="text-xs text-gray-500 mb-1 block">Placeholder</label>
+                <input id="modalInput">
+            </div>
+
+            <div id="optionsContainer"></div>
+            <button class="btn small w-fit" onclick="addOptionField()">+ Option</button>
+
+            <div class="checkboxRow flex gap-4 text-xs text-gray-600">
+                <label class="flex items-center gap-1.5"><input type="checkbox" id="requiredCheck"> Required</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" id="hideCheck"> Hide</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" id="freezeCheck"> Freeze</label>
+            </div>
+
+            <div>
+                <label class="text-xs text-gray-500 mb-1 block">Font Size</label>
+                <select id="fontSize">
+                    <option value="small">Small</option>
+                    <option value="medium">Medium</option>
+                    <option value="large">Large</option>
+                </select>
+            </div>
+
+            <div class="checkboxRow flex gap-4 text-xs text-gray-600">
+                <label class="flex items-center gap-1.5"><input type="checkbox" id="boldCheck"> Bold</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" id="italicCheck"> Italic</label>
+            </div>
+
+            <div>
+                <label class="text-xs text-gray-500 mb-1 block">Alignment</label>
+                <select id="align">
+                    <option value="left">Left</option>
+                    <option value="center">Center</option>
+                    <option value="right">Right</option>
+                </select>
+            </div>
+
+            <div class="flex items-center justify-between">
+                <label class="text-xs text-gray-500 m-0">Text Color</label>
+                <input type="color" id="textColor" class="w-9 h-8 rounded border border-gray-200 cursor-pointer p-0.5">
+            </div>
+        </div>
+
+        <div class="modalActions flex justify-end gap-2 mt-4">
+            <button class="btn" onclick="closeModal()">Close</button>
+            <button class="btn primary" onclick="saveChanges()">Save</button>
+        </div>
+    </div>
+
+    <script>
+        let globalStyles = {
+            borderColor: "#cccccc",
+            backgroundColor: "#ffffff"
+        };
+        const drags = document.querySelectorAll(".dragItem");
+        const drop = document.getElementById("dropId");
+        let elements = [];
+        let currentEditId = null;
+        //item from url
+        function getEditIdFromURL() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get("id");
+        }
+        //iedit in page 
+        function loadFormForEdit() {
+            let editId = Number(getEditIdFromURL());
+            if (!editId) return;
+
+            let forms = JSON.parse(localStorage.getItem("forms")) || [];
+            let form = forms.find(f => f.id == editId);
+
+            if (form) {
+                globalStyles = form.styles || {
+                    borderColor: "#cccccc",
+                    backgroundColor: "#ffffff"
+                };
+
+                document.getElementById("globalBorderColor").value = globalStyles.borderColor;
+                document.getElementById("globalBgColor").value = globalStyles.backgroundColor;
+                document.getElementById("formName").value = form.name || "";
+
+                elements = JSON.parse(JSON.stringify(form.components || []));
+                setTimeout(() => {
+                    renderUI();
+                }, 0);
+            }
+        }
+        // Save to localStorage
+        function saveData() {
+            localStorage.setItem("formData", JSON.stringify(elements));
+        }
+
+        // Drag Start
+        drags.forEach(drag => {
+            drag.addEventListener("dragstart", (e) => {
+                e.dataTransfer.setData("type", e.target.dataset.type);
+            });
+        });
+
+        // Drag Over
+        drop.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            drop.classList.add("over");
+        });
+
+        // Drop Event
+        drop.addEventListener("drop", (e) => {
+            e.preventDefault();
+            drop.classList.remove("over");
+            const type = e.dataTransfer.getData("type");
+            const newElement = {
+                id: Date.now(),
+                type: type,
+                label: "",
+                placeholder: "",
+                options: [],
+                isRequired: false,
+                isHidden: false,
+                isFrozen: false,
+                isDeleted: false,
+                min: "",
+                max: "",
+                properties: {
+                    style: {
+                        fontSize: "medium",
+                        fontWeight: "normal",
+                        fontStyle: "normal",
+                        textAlign: "left",
+                        color: "#000000"
+                    }
+                }
+            };
+
+            elements.push(newElement);
+            saveData();
+            renderUI();
+        });
+
+        // Render UI
+        function renderUI() {
+            drop.innerHTML = "";
+            elements.forEach(item => {
+                if (item.isHidden || item.isDeleted) return;
+                const wrapper = document.createElement("div");
+                wrapper.className = "fieldWrap";
+                let element;
+                //ui 
+                switch (item.type) {
+                    case "text":
+                    case "email":
+                    case "number":
+                        element = document.createElement("input");
+                        element.type = item.type;
+                        element.placeholder = item.placeholder || "Enter " + item.type;
+                        if (item.type === "number") {
+                            if (item.min !== "") element.min = item.min;
+                            if (item.max !== "") element.max = item.max;
+                        }
+
+                        break;
+                    case "textArea":
+                        element = document.createElement("textarea");
+                        element.placeholder = item.placeholder || "Enter text";
+                        break;
+
+                    case "select":
+                        element = document.createElement("select");
+                        (item.options.length ? item.options : ["Option 1", "Option 2"])
+                            .forEach(opt => {
+                                const option = document.createElement("option");
+                                option.text = opt;
+                                element.appendChild(option);
+                            });
+                        break;
+
+                    case "radio":
+                        element = document.createElement("div");
+                        (item.options.length ? item.options : ["Male", "Female"])
+                            .forEach(opt => {
+                                const label = document.createElement("label");
+                                const radio = document.createElement("input");
+                                radio.type = "radio";
+                                radio.name = item.id;
+                                label.appendChild(radio);
+                                label.append(" " + opt);
+                                element.appendChild(label);
+                            });
+                        break;
+
+                    case "checkBox":
+                        element = document.createElement("div");
+                        (item.options.length ? item.options : ["A", "B"])
+                            .forEach(opt => {
+                                const label = document.createElement("label");
+                                const checkbox = document.createElement("input");
+                                checkbox.type = "checkbox";
+                                label.appendChild(checkbox);
+                                label.append(" " + opt);
+                                element.appendChild(label);
+                            });
+                        break;
+                    case "file":
+                        element = document.createElement("input");
+                        element.type = "file";
+                        element.accept = "application/pdf";
+                        break;
+                }
+                if (element) {
+
+                    // normal inputs
+                    if (element.tagName !== "DIV") {
+                        element.style.border = "1px solid " + globalStyles.borderColor;
+                        element.style.backgroundColor = globalStyles.backgroundColor;
+                    }
+
+                    // radio checkbox
+                    if (element.tagName === "DIV") {
+                        const inputs = element.querySelectorAll("input");
+
+                        inputs.forEach(inp => {
+                            inp.style.accentColor = globalStyles.borderColor;
+                        });
+
+                        element.style.padding = "6px";
+                        element.style.border = "1px solid " + globalStyles.borderColor;
+                        element.style.backgroundColor = globalStyles.backgroundColor;
+                        element.style.borderRadius = "5px";
+                    }
+                }
+
+                if (item.isFrozen && element) {
+
+                    if (element.tagName === "DIV") {
+                        const inputs = element.querySelectorAll("input");
+                        inputs.forEach(inp => inp.disabled = true);
+                    } else {
+                        element.disabled = true;
+                    }
+                }
+                //styling 
+                // styling 
+                if (item.properties?.style) {
+                    const sizeMap = {
+                        small: "12px",
+                        medium: "16px",
+                        large: "20px"
+                    };
+                    const style = item.properties?.style || {};
+                    element.style.fontSize = sizeMap[style.fontSize] || "16px";
+                    element.style.fontWeight = style.fontWeight || "normal";
+                    element.style.fontStyle = style.fontStyle || "normal";
+                    element.style.textAlign = style.textAlign || "left";
+                    if (element.tagName === "DIV") {
+                        const labels = element.querySelectorAll("label");
+                        labels.forEach(lbl => {
+                            lbl.style.color = style.color || "#000000";
+                        });
+                    } else {
+                        element.style.color = style.color || "#000000";
+                    }
+                }
+                //edit Button
+                const editBtn = document.createElement("button");
+                editBtn.innerText = "Edit";
+                editBtn.onclick = () => openModal(item);
+
+                //dlt Button
+                const deleteBtn = document.createElement("button");
+                deleteBtn.innerText = "Delete";
+                deleteBtn.onclick = () => {
+                    item.isDeleted = true;
+                    saveData();
+                    renderUI();
+                };
+                const label = document.createElement("label");
+                label.innerText = item.label || "Label";
+
+                // label style
+                if (item.properties?.style) {
+
+                    const sizeMap = {
+                        small: "12px",
+                        medium: "16px",
+                        large: "20px"
+                    };
+
+                    const style = item.properties?.style || {};
+
+                    label.style.fontSize = sizeMap[style.fontSize] || "14px";
+                    label.style.fontWeight = style.fontWeight || "normal";
+                    label.style.fontStyle = style.fontStyle || "normal";
+                    label.style.textAlign = style.textAlign || "left";
+                    label.style.color = style.color || "#000000";
+                }
+                wrapper.style.flexDirection = "column";
+
+                wrapper.appendChild(label);
+                wrapper.appendChild(element);
+                wrapper.appendChild(editBtn);
+                wrapper.appendChild(deleteBtn);
+
+                drop.appendChild(wrapper);
+            });
+        }
+        function openModal(item) {
+            currentEditId = item.id;
+            document.getElementById("modal").style.display = "block";
+            document.getElementById("modalLabel").value = item.label || "";
+            document.getElementById("requiredCheck").checked = item.isRequired || false;
+            document.getElementById("hideCheck").checked = item.isHidden || false;
+            document.getElementById("freezeCheck").checked = item.isFrozen || false;
+
+            const container = document.getElementById("optionsContainer");
+            // load styile nnto modal
+            const style = item.properties?.style || {};
+            document.getElementById("fontSize").value = style.fontSize || "medium";
+            document.getElementById("boldCheck").checked = style.fontWeight === "bold";
+            document.getElementById("italicCheck").checked = style.fontStyle === "italic";
+            document.getElementById("align").value = style.textAlign || "left";
+            document.getElementById("textColor").value = style.color || "#000000";
+            container.innerHTML = "";
+            if (["select", "radio", "checkBox"].includes(item.type)) {
+                // load existing options OR empty one
+                if (item.options && item.options.length > 0) {
+                    item.options.forEach(opt => addOptionField(opt));
+                } else {
+                    addOptionField("");
+                }
+                // clear placeholder
+                document.getElementById("modalInput").value = "";
+            } else {
+                container.innerHTML = "";
+                document.getElementById("modalInput").value = item.placeholder || "";
+            }
+        }
+        // Close Modal
+        function closeModal() {
+            document.getElementById("modal").style.display = "none";
+        }
+        function saveChanges() {
+            const isRequired = document.getElementById("requiredCheck").checked;
+            const isHidden = document.getElementById("hideCheck").checked;
+            const isFrozen = document.getElementById("freezeCheck").checked;
+            const value = document.getElementById("modalInput").value;
+            const labelValue = document.getElementById("modalLabel").value;
+
+            const fontSize = document.getElementById("fontSize").value;
+            const isBold = document.getElementById("boldCheck").checked;
+            const isItalic = document.getElementById("italicCheck").checked;
+            const align = document.getElementById("align").value;
+            const color = document.getElementById("textColor").value;
+            elements = elements.map(el => {
+                if (el.id === currentEditId) {
+                    el.label = labelValue;
+                    el.isRequired = isRequired;
+                    el.isHidden = isHidden;
+                    el.isFrozen = isFrozen;
+                    if (el.type === "number") {
+                        const minVal = document.getElementById("minInput").value;
+                        const maxVal = document.getElementById("maxInput").value;
+                        el.min = minVal;
+                        el.max = maxVal;
+                    }
+                    if (["select", "radio", "checkBox"].includes(el.type)) {
+
+                        let optionInputs = document.querySelectorAll("#optionsContainer input");
+                        let optionsArray = [];
+
+                        optionInputs.forEach(input => {
+                            let val = input.value.trim();
+
+                            if (val !== "" && !optionsArray.includes(val)) {
+                                optionsArray.push(val);
+                            }
+                        });
+
+                        el.options = optionsArray;
+                    } else {
+                        el.placeholder = value;
+                    }
+                    // style saved here
+                    if (!el.properties) {
+                        el.properties = {};
+                    }
+
+                    el.properties.style = {
+                        fontSize: fontSize,
+                        fontWeight: isBold ? "bold" : "normal",
+                        fontStyle: isItalic ? "italic" : "normal",
+                        textAlign: align,
+                        color: color
+                    };
+                }
+                return el;
+            });
+            renderUI();
+            saveData();
+            closeModal();
+        }
+        window.onload = function () {
+            let editId = Number(getEditIdFromURL());
+            if (editId) {
+                elements = [];
+
+                // Editing existing form
+                loadFormForEdit();
+
+                // clear temp data
+                localStorage.removeItem("formData");
+
+            } else {
+                // Creating new form
+                let saved = localStorage.getItem("formData");
+                if (saved) {
+                    elements = JSON.parse(saved);
+                    renderUI();
+                }
+            }
+            document.getElementById("globalBorderColor").addEventListener("input", (e) => {
+                console.log("Border color changed:", e.target.value);
+                globalStyles.borderColor = e.target.value;
+                saveData();
+                renderUI();
+            });
+
+            document.getElementById("globalBgColor").addEventListener("input", (e) => {
+                console.log("BG color changed:", e.target.value);
+                globalStyles.backgroundColor = e.target.value;
+                saveData();
+                renderUI();
+            });
+        };
+        //option field
+        function addOptionField(value = "") {
+            const container = document.getElementById("optionsContainer");
+            const wrapper = document.createElement("div");
+            const input = document.createElement("input");
+            input.type = "text";
+            input.value = value;
+            input.placeholder = "Enter option";
+            const deleteBtn = document.createElement("button");
+            deleteBtn.innerText = "X";
+            deleteBtn.onclick = () => {
+                wrapper.remove();
+            };
+
+            wrapper.appendChild(input);
+            wrapper.appendChild(deleteBtn);
+
+            container.appendChild(wrapper);
+        }
+        function saveForm() {
+            let forms = JSON.parse(localStorage.getItem("forms")) || [];
+            let editId = Number(getEditIdFromURL());
+
+            const input = document.getElementById("formName");
+            const error = document.getElementById("formNameError");
+
+            let formName = input.value.trim();
+            input.classList.remove("border-red-500");
+            error.classList.add("hidden");
+            if (!formName) {
+                input.classList.add("border-red-500");
+                error.classList.remove("hidden");
+                return;
+            }
+
+            if (editId) {
+                let index = forms.findIndex(f => f.id === editId);
+
+                if (index !== -1) {
+                    forms[index] = {
+                        id: editId,
+                        name: formName,
+                        components: elements,
+                        styles: globalStyles,
+                        createdAt: forms[index].createdAt,
+                        updatedAt: new Date()
+                    };
+                }
+            } else {
+                forms.push({
+                    id: Date.now(),
+                    name: formName,
+                    createdAt: new Date(),
+                    updatedAt: new Date(),
+                    components: elements,
+                    styles: globalStyles
+                });
+            }
+
+            localStorage.setItem("forms", JSON.stringify(forms));
+
+            input.classList.remove("border-red-500");
+            error.classList.add("hidden");
+
+
+            alert("Form Saved Successfully!");
+
+            window.location.href = "form.html";
+        }
+    </script>
+</body>
+
+</html>

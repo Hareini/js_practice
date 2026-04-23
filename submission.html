@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Submissions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; }
+        thead tr th {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #6b7280;
+        }
+        tbody tr { border-bottom: 1px solid #f3f4f6; transition: background 0.1s; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: #f9fafb; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+<div class="max-w-6xl mx-auto px-6 py-10">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-xl font-semibold text-gray-800">Form Submissions</h1>
+            <p class="text-sm text-gray-400 mt-0.5">All submitted form responses</p>
+        </div>
+        <button onclick="goBack()"
+            class="bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+            <i class="fa-solid fa-arrow-left text-xs"></i> Back
+        </button>
+    </div>
+
+    <!-- Table Card -->
+    <div class="bg-white rounded-xl border border-gray-200 overflow-auto">
+        <table class="w-full text-sm text-gray-700" id="mainTable" style="display:none;">
+            <thead class="bg-gray-50 border-b border-gray-200" id="thead"></thead>
+            <tbody id="tbody"></tbody>
+        </table>
+
+        <!-- Empty State -->
+        <div id="emptyMsg" class="hidden py-16 text-center text-gray-400">
+            <i class="fa-regular fa-folder-open text-3xl mb-3 block"></i>
+            <p class="text-sm">No submissions found.</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function goBack() {
+    window.location.href = "form.html";
+}
+
+function loadTable() {
+    const allSubmissions = JSON.parse(localStorage.getItem("submissions")) || [];
+
+    const allForms = JSON.parse(localStorage.getItem("forms")) || [];
+
+    const thead = document.getElementById("thead");
+    const tbody = document.getElementById("tbody");
+    const emptyMsg = document.getElementById("emptyMsg");
+    const table = document.getElementById("mainTable");
+
+    thead.innerHTML = "";
+    tbody.innerHTML = "";
+    const formMap = {};
+    allForms.forEach(f => {
+        if (!f.isDeleted) formMap[f.id] = f;
+    });
+    let totalRows = 0;
+    allSubmissions.forEach(fs => {
+        totalRows += (fs.submissions || []).length;
+    });
+
+    if (totalRows === 0) {
+        emptyMsg.classList.remove("hidden");
+        table.style.display = "none";
+        return;
+    }
+
+    emptyMsg.classList.add("hidden");
+    table.style.display = "";
+
+    const fieldMetaMap = {}; 
+    allSubmissions.forEach(fs => {
+        const form = formMap[fs.formId];
+        const components = form ? (form.components || []) : [];
+        components.forEach(comp => {
+            if (comp.isDeleted) return;
+            const key = "field_" + comp.id;
+            if (!fieldMetaMap[key]) {
+                fieldMetaMap[key] = {
+                    key: key,
+                    type: comp.type || "text",
+                    label: comp.label || comp.type || "field",
+                    formIds: new Set()
+                };
+            }
+            fieldMetaMap[key].formIds.add(fs.formId);
+        });
+        (fs.submissions || []).forEach(sub => {
+            if (!sub.data) return;
+            Object.keys(sub.data).forEach(key => {
+                if (!fieldMetaMap[key]) {
+                    fieldMetaMap[key] = {
+                        key: key,
+                        type: "text",
+                        label: key.replace(/^field_/, ""),
+                        formIds: new Set()
+                    };
+                }
+                fieldMetaMap[key].formIds.add(fs.formId);
+            });
+        });
+    });
+
+    const fields = Object.values(fieldMetaMap);
+    let headRow = "<tr>";
+    headRow += `<th class="p-3 text-left">Form ID</th>`;
+    headRow += `<th class="p-3 text-left">Form Name</th>`;
+
+    fields.forEach(f => {
+        const cleanLabel = (f.label || "field")
+            .trim()
+            .toLowerCase()
+            .replace(/\s+/g, "_")
+            .replace(/[^a-z0-9_]/g, "");
+
+        const headerName = `field_${f.type}_${cleanLabel || f.key.replace("field_", "")}`;
+        headRow += `<th class="p-3 text-left whitespace-nowrap">${headerName}</th>`;
+    });
+
+    headRow += `<th class="p-3 text-left whitespace-nowrap">Submitted At</th>`;
+    headRow += "</tr>";
+    thead.innerHTML = headRow;
+    allSubmissions.forEach(fs => {
+        const form = formMap[fs.formId];
+        const formName = form ? form.name : `Form #${fs.formId}`;
+        const components = form ? (form.components || []).filter(c => !c.isDeleted) : [];
+        const formFieldKeys = new Set(components.map(c => "field_" + c.id));
+
+        (fs.submissions || []).forEach(sub => {
+            let tr = "<tr>";
+            tr += `<td class="p-3 text-gray-400 font-mono text-xs">#${fs.formId}</td>`;
+            tr += `<td class="p-3 font-medium text-gray-700">${formName}</td>`;
+
+            fields.forEach(f => {
+                const fieldExistsInThisForm = formFieldKeys.has(f.key);
+
+                if (!fieldExistsInThisForm) {
+                    tr += `<td class="p-3 text-gray-300">—</td>`;
+                    return;
+                }
+                let val = sub.data ? sub.data[f.key] : undefined;
+                if (Array.isArray(val)) {
+                    val = val.length > 0 ? val.join(", ") : null;
+                }
+
+                if (val === undefined || val === null || val === "") {
+                    tr += `<td class="p-3 text-gray-400">-</td>`;
+                } else {
+                    tr += `<td class="p-3 text-gray-700">${val}</td>`;
+                }
+            });
+            const time = sub.submittedAt
+                ? new Date(sub.submittedAt).toLocaleString()
+                : "-";
+            tr += `<td class="p-3 text-xs text-gray-400 whitespace-nowrap">${time}</td>`;
+            tr += "</tr>";
+
+            tbody.innerHTML += tr;
+        });
+    });
+}
+
+loadTable();
+</script>
+
+</body>
+</html>
